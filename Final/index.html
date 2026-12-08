@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Does Brain-Likeness Come Before Competence? · CS 7150 Final Project</title>
+<meta name="description" content="An interactive review of Shen et al. (ICML 2026), Alignment between Brains and AI. We test whether AI models become brain-like before they become good at their task.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<nav class="topnav" aria-label="Sections">
+  <a class="brand" href="#top">Brain-likeness &amp; competence</a>
+  <div class="links">
+    <a href="#intro">1 Introduction</a>
+    <a href="#related">2 Related work</a>
+    <a href="#method">3 Method</a>
+    <a href="#experiments">4 Experiments</a>
+    <a href="#discussion">5 Discussion</a>
+    <a href="#references">6 References</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <p class="kicker">CS 7150 Deep Learning · Fall 2026 · Paper review</p>
+  <h1>Does brain-likeness come <em>before</em> competence?</h1>
+  <p class="subtitle">An interactive review of Shen et al., <cite>Alignment between Brains and AI</cite> (ICML 2026)</p>
+  <p class="authors">Ankit Baral &nbsp;·&nbsp; Abrar Fahim Rahman Aurnab<br><span>Khoury College of Computer Sciences, Northeastern University</span></p>
+
+  <div class="tldr">
+    <div class="tldr-card">
+      <div class="big">20 / 20</div>
+      <p>significance decisions in the paper's training test reproduce from the released scores</p>
+    </div>
+    <div class="tldr-card">
+      <div class="big">0 / 6</div>
+      <p>models where alignment comes first once performance is scored by perplexity instead of accuracy</p>
+    </div>
+    <div class="tldr-card">
+      <div class="big">28 / 30</div>
+      <p>mismatched model pairs where the test <em>still</em> finds that alignment comes first</p>
+    </div>
+  </div>
+  <p class="answer"><strong>Our answer.</strong> No. On the authors' own data, a network does not become brain-like before it becomes good at its task. Alignment is a companion of learning, not a leading indicator of it.</p>
+  <p class="hero-links">
+    <a class="btn" href="#lab">Try the test yourself ↓</a>
+    <a class="btn ghost" href="files/CS7150_Paper_Review.pdf">Full report (PDF)</a>
+    <a class="btn ghost" href="https://github.com/FloyedShen/BrainAlign">Authors' code &amp; data</a>
+  </p>
+</header>
+
+<main>
+
+<!-- ======================================================= 1 -->
+<section id="intro">
+  <h2><span class="num">1</span>Introduction</h2>
+  <p>As neural networks get better at their tasks, do they also become more like the human brain? A decade of work suggests that they do, at least for vision <a class="cite" href="#ref-yamins2014">[Yamins et al., 2014]</a>. <a class="cite" href="#ref-shen">Shen et al. [2026]</a> test this at a much larger scale. They show the same natural photos to <strong>630 models</strong> and to <strong>four people in an fMRI scanner</strong>, and measure how similarly each model and each brain region organize those photos. They frame the result as <em>convergent evolution</em>, two very different systems arriving at similar solutions. The paper makes three claims.</p>
+  <ol class="claims">
+    <li><strong>Better models are more brain-like</strong> (<i>r</i> = 0.89 for language models, <i>r</i> = 0.53 for vision models).</li>
+    <li><strong>Vision and language models match different parts of cortex.</strong> Vision models match visual cortex best, and language models match limbic and default-mode regions.</li>
+    <li><strong>During training, alignment rises first.</strong> Past alignment predicts future performance better than the reverse. The authors call alignment "a robust early-emerging correlate of learning."</li>
+  </ol>
+  <div class="question">
+    <p class="q-label">The question we ask</p>
+    <p>When a network is trained, does it become brain-like <em>before</em> it becomes good at its task, or is the evidence for this ordering an artifact of how the training curves are measured and tested?</p>
+  </div>
+  <p>The paper shows convincingly that brain-likeness and performance are linked. We ask about the <em>order</em>, because only that would make alignment useful in practice. If alignment reliably came first, it could</p>
+  <ul>
+    <li><strong>warn early</strong> whether an expensive training run is going well, after about 1% of training,</li>
+    <li><strong>help choose designs</strong> by training each candidate briefly instead of fully, and</li>
+    <li>even serve as <strong>a training objective</strong> that pushes models toward the "right" organization sooner.</li>
+  </ul>
+  <p>The evidence for the order is a Granger test <a class="cite" href="#ref-granger">[Granger, 1969]</a> on ten training runs. Alignment predicts performance in 9 of 10 runs, and performance predicts alignment in only 3 of 10. But Granger tests are sensitive to shared trends, the number of time points, and the lag <a class="cite" href="#ref-newbold">[Granger and Newbold, 1974]</a>.</p>
+  <p><strong>What we found.</strong> The paper's numbers reproduce, but the lead appears only when performance is scored by accuracy, which credits only exactly right answers. With perplexity, which improves gradually even while the model's top guess is still wrong, the same test finds that performance predicts alignment. The test also finds a lead just as often when a model is paired with a <em>different</em> model's alignment. Along the way, the region-by-region scores turn out to share one profile across very different models, which questions the second claim too.</p>
+</section>
+
+<!-- ======================================================= 2 -->
+<section id="related">
+  <h2><span class="num">2</span>Related work</h2>
+  <div class="cards">
+    <div class="card">
+      <h3>Task-optimized networks as brain models</h3>
+      <p>Networks trained to recognize objects predict monkey visual cortex, and better networks predict it better <a class="cite" href="#ref-yamins2014">[Yamins et al., 2014]</a>. This became a framework for computational neuroscience <a class="cite" href="#ref-yamins2016">[Yamins and DiCarlo, 2016</a>, <a class="cite" href="#ref-kriegeskorte2015">Kriegeskorte, 2015]</a>. The same holds for language models and human language areas <a class="cite" href="#ref-schrimpf">[Schrimpf et al., 2021</a>, <a class="cite" href="#ref-caucheteux">Caucheteux and King, 2022]</a>.</p>
+    </div>
+    <div class="card">
+      <h3>Performance and brain-likeness can come apart</h3>
+      <p>Past a point, more accurate ImageNet models become <em>worse</em> models of inferotemporal cortex <a class="cite" href="#ref-linsley">[Linsley et al., 2023]</a>. Many different networks predict human IT cortex about equally well <a class="cite" href="#ref-storrs">[Storrs et al., 2021]</a>, and on the same NSD data, many architectures reach similar brain prediction <a class="cite" href="#ref-conwell">[Conwell et al., 2024]</a>.</p>
+    </div>
+    <div class="card">
+      <h3>Convergence between models</h3>
+      <p>The Platonic Representation Hypothesis argues that strong models converge toward a shared representation <a class="cite" href="#ref-huh">[Huh et al., 2024]</a>, and harder tasks constrain solutions more tightly <a class="cite" href="#ref-cao">[Cao and Yamins, 2024]</a>. Shen et al. replace "other models" with the human brain as the target.</p>
+    </div>
+    <div class="card">
+      <h3>Measuring representational similarity</h3>
+      <p>RSA compares how two systems group the same stimuli <a class="cite" href="#ref-kriegeskorte2008">[Kriegeskorte et al., 2008]</a>, and CKA is a normalized version of this idea <a class="cite" href="#ref-kornblith">[Kornblith et al., 2019]</a>. CKA can be moved by a small subset of points <a class="cite" href="#ref-davari">[Davari et al., 2023]</a>, and other measures can rank models differently <a class="cite" href="#ref-williams">[Williams et al., 2021]</a>.</p>
+    </div>
+    <div class="card wide-card">
+      <h3>Training dynamics, and one caution</h3>
+      <p>Checkpoint suites such as Pythia <a class="cite" href="#ref-biderman">[Biderman et al., 2023]</a> let us track models during training. Language-model alignment rises early and then saturates <a class="cite" href="#ref-alkhamissi">[AlKhamissi et al., 2025]</a>, and alignment scales with compute in vision <a class="cite" href="#ref-gokce">[Gokce and Schrimpf, 2025]</a>. The caution is that benchmarks giving credit only for exactly right answers stay flat and then jump, even while the model improves smoothly inside <a class="cite" href="#ref-schaeffer">[Schaeffer et al., 2023]</a>. Any smooth measure, brain alignment included, will then <em>look</em> like it rises first. We test this directly in Section 4.3.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= 3 -->
+<section id="method">
+  <h2><span class="num">3</span>Method</h2>
+
+  <figure class="fig wide">
+    <div class="img-frame"><img src="assets/fig_method.png" alt="The alignment pipeline. A stimulus goes to a model layer and a brain region, each becomes an image-by-image similarity matrix, CKA compares them, and the scores feed a comparison across models and a comparison across training." width="1682" height="730"></div>
+    <figcaption><strong>Figure 1.</strong> The alignment pipeline of Shen et al. [2026]. Each image (or its caption, for language models) produces an activation matrix <i>X</i> in a model layer and a response matrix <i>Y</i> in a brain region. Each matrix is turned into an <i>n</i>×<i>n</i> image-by-image similarity matrix with an RBF kernel, and CKA compares the two. The scores feed two analyses, one across models and one across training checkpoints. This review focuses on the second. The kernel thumbnails are toy data.</figcaption>
+  </figure>
+
+  <div class="two-col">
+    <div>
+      <h3 class="sub">Data and models</h3>
+      <p>Four people viewed COCO photos <a class="cite" href="#ref-lin">[Lin et al., 2014]</a> in 7T fMRI as part of the Natural Scenes Dataset <a class="cite" href="#ref-allen">[Allen et al., 2022]</a>. The paper uses the 2,770 images all four saw, and splits cortex into 180 regions <a class="cite" href="#ref-glasser">[Glasser et al., 2016]</a> grouped into seven networks <a class="cite" href="#ref-yeo">[Yeo et al., 2011]</a>. Vision models (594) see the image. Language models (36, from 0.5B to 72B parameters) read the image's caption, so their results measure <em>visual-semantic</em> alignment.</p>
+    </div>
+    <div>
+      <h3 class="sub">Similarity measure (CKA)</h3>
+      <p>Each system becomes an <i>n</i>×<i>n</i> table of how alike every pair of images is, <span class="math">K<sub>ij</sub> = exp(−‖x<sub>i</sub> − x<sub>j</sub>‖² / 2σ²)</span> for the model and <span class="math">L<sub>ij</sub></span> the same for the brain. Then</p>
+      <p class="eq">CKA(K, L) = HSIC(K, L) / √(HSIC(K, K) · HSIC(L, L))</p>
+      <p>HSIC <a class="cite" href="#ref-gretton">[Gretton et al., 2005]</a> acts like a covariance between the two tables, so CKA acts like a correlation. It is 1 when both systems group the images the same way and near 0 when their groupings are unrelated.</p>
+    </div>
+  </div>
+
+  <h3 class="sub">Playground: what does CKA care about?</h3>
+  <p>Here 48 photos from four categories are points. The <strong>"brain"</strong> on the left groups them one way. The <strong>"model"</strong> is a copy you can rotate, stretch, blur with noise, or scramble. The heatmaps are the two similarity tables, and the score shows how well they agree.</p>
+
+  <div class="panel" id="cka">
+    <div class="controls">
+      <label>Rotate the model <output id="o-rot"></output><input type="range" id="c-rot" min="0" max="180" value="35"></label>
+      <label>Stretch the model <output id="o-scale"></output><input type="range" id="c-scale" min="0.25" max="4" step="0.05" value="1.6"></label>
+      <label>Add noise <output id="o-noise"></output><input type="range" id="c-noise" min="0" max="1.5" step="0.02" value="0.1"></label>
+      <label>Scramble photos <output id="o-shuf"></output><input type="range" id="c-shuf" min="0" max="48" step="1" value="0"></label>
+      <label>Kernel width σ <output id="o-sig"></output><input type="range" id="c-sig" min="0.1" max="3" step="0.05" value="1"></label>
+      <button class="btn small ghost" id="c-reset" type="button">Reset</button>
+    </div>
+    <div class="cka-view">
+      <div class="cka-points"><div id="cka-brain"></div><div id="cka-model"></div></div>
+      <div class="cka-mats">
+        <div><canvas id="cka-K" width="192" height="192" aria-label="model similarity table"></canvas><span>model's table <i>K</i></span></div>
+        <div><canvas id="cka-L" width="192" height="192" aria-label="brain similarity table"></canvas><span>brain's table <i>L</i></span></div>
+      </div>
+      <div class="cka-score">
+        <div class="score-label">CKA</div>
+        <div class="score" id="cka-val">–</div>
+        <div class="meter"><div id="cka-bar"></div></div>
+        <p id="cka-msg" class="hint"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <h3 class="sub">Aggregation</h3>
+      <p>One CKA score is computed for every model, layer, region, subject, and kernel size, about 6 × 10<sup>7</sup> scores. These come from 630 models and four people, so they are not independent observations. Across models, a model's score is the mean of its top 5% of regions at depth 6/8. For training curves, the authors take the best region for each layer and subject, then average.</p>
+    </div>
+    <div>
+      <h3 class="sub">The temporal test (Granger)</h3>
+      <p>The paper scores checkpoints of six Pythia models <a class="cite" href="#ref-biderman">[Biderman et al., 2023]</a> on LAMBADA <a class="cite" href="#ref-paperno">[Paperno et al., 2016]</a> and PIQA <a class="cite" href="#ref-bisk">[Bisk et al., 2020]</a> accuracy, and four MixNet models <a class="cite" href="#ref-tan">[Tan and Le, 2019]</a> on ImageNet. With <i>a<sub>t</sub></i> alignment and <i>p<sub>t</sub></i> performance at checkpoint <i>t</i>, the test asks whether last checkpoint's alignment helps forecast performance beyond what past performance already tells us.</p>
+      <p class="eq">p<sub>t</sub> = c + α·p<sub>t−1</sub> + <b>β·a<sub>t−1</sub></b> + ε<sub>t</sub></p>
+      <p>"Alignment comes first" means this works (<i>p</i> &lt; 0.05) and the reverse test does not. The paper reports this for 6 of 6 Pythia runs and 3 of 4 MixNet runs, with the reverse in 1 of 6 and 2 of 4.</p>
+    </div>
+  </div>
+
+  <div class="callout">
+    <p><strong>How we test the claim.</strong> Using the authors' released scores and their own aggregation, we (1) rebuild the training curves and reproduce their Granger results, then check whether the asymmetry survives changes that should not matter if alignment truly leads.</p>
+    <ol start="2">
+      <li>Use all 18 Pythia checkpoints instead of the paper's 11.</li>
+      <li>Score performance with PIQA instead of LAMBADA.</li>
+      <li>Remove the shared upward trend by differencing both series.</li>
+      <li>Use a lag of 2.</li>
+      <li>Replace RBF-CKA with mutual <i>k</i>-nearest neighbors.</li>
+      <li>Run a <strong>placebo</strong>, pairing each model's performance with every other model's alignment.</li>
+    </ol>
+    <p>We also use data the authors released but did not analyze: LAMBADA perplexity, the untrained step-0 checkpoints, Pythia-6.9B and 12B, the 27 cross-model measures, and the per-region scores.</p>
+  </div>
+</section>
+
+<!-- ======================================================= 4 -->
+<section id="experiments">
+  <h2><span class="num">4</span>Experiments</h2>
+  <p>Everything below is computed live in your browser from the authors' released scores (8 Pythia models with 18 checkpoints each, 4 MixNet models with 8 to 10 checkpoints each, and 36 trained language models). The in-browser test gives exactly the same numbers as our Python notebooks. A run shows a <strong>lead</strong>, the paper's claim, when alignment→performance is significant (<i>p</i> &lt; 0.05) and performance→alignment is not.</p>
+
+  <h3 class="sub" id="lab">4.1 Examples: try the test yourself</h3>
+  <p>The first three presets are the examples in our report. <strong>①</strong> In Pythia-410M, alignment starts to rise at step 256 while accuracy is exactly zero until step 512, and the test finds a lead. <strong>②</strong> In MixNet-M, both curves jump between epochs 8 and 32, and with only 10 checkpoints the test cannot order them. <strong>③</strong> Pairing Pythia-410M's accuracy with Pythia-2.8B's alignment, where nothing links the two, gives an even stronger lead. <strong>④</strong> previews Section 4.3.</p>
+
+  <div class="panel lab">
+    <div class="presets" role="group" aria-label="Presets">
+      <span class="presets-label">Presets</span>
+      <button type="button" class="chip" data-preset="paper">① A run that supports the claim</button>
+      <button type="button" class="chip" data-preset="vision">② A run that does not</button>
+      <button type="button" class="chip" data-preset="placebo">③ A placebo that passes</button>
+      <button type="button" class="chip" data-preset="ppl">④ Score by perplexity</button>
+    </div>
+    <div class="controls grid">
+      <label>Performance of
+        <select id="l-perf"></select></label>
+      <label>Alignment of
+        <select id="l-aln"></select></label>
+      <div class="seg-wrap"><span>Performance score</span>
+        <div class="seg" id="l-score">
+          <button type="button" data-v="acc">Accuracy</button>
+          <button type="button" data-v="nlppl">Perplexity</button>
+          <button type="button" data-v="piqa">PIQA</button>
+        </div></div>
+      <div class="seg-wrap"><span>Checkpoints in the test</span>
+        <div class="seg" id="l-window">
+          <button type="button" data-v="paper">Paper's 11</button>
+          <button type="button" data-v="full">All 18</button>
+        </div></div>
+      <div class="seg-wrap"><span>Similarity measure</span>
+        <div class="seg" id="l-measure">
+          <button type="button" data-v="cka_36">CKA</button>
+          <button type="button" data-v="mutual_knn_20">Mutual k-NN</button>
+        </div></div>
+      <div class="seg-wrap"><span>Lag</span>
+        <div class="seg" id="l-lag">
+          <button type="button" data-v="1">1</button>
+          <button type="button" data-v="2">2</button>
+        </div></div>
+      <label class="check"><input type="checkbox" id="l-diff"> Remove the shared trend (differencing)</label>
+    </div>
+    <div class="lab-view">
+      <div id="lab-chart" class="lab-chart"></div>
+      <div class="lab-result">
+        <div id="lab-verdict" class="verdict"></div>
+        <div id="lab-p"></div>
+        <p id="lab-story" class="story"></p>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="sub">4.2 Quantitative: does the Granger asymmetry survive?</h3>
+  <div class="two-col fig-row">
+    <figure class="fig">
+      <div id="repro"></div>
+      <figcaption><strong>Table 1.</strong> Reproduction of the paper's Table 6, lag-1 Granger <i>p</i>-values. Our values are computed live. Highlighted cells are significant (<i>p</i> &lt; 0.05). All 20 decisions agree with the paper.</figcaption>
+    </figure>
+    <div>
+      <p><strong>Reproduction.</strong> All 20 significance decisions agree, with Pythia <i>p</i>-values within a factor of 1.6 and MixNet within a factor of 4 (the authors' test script is not released). The Pythia values match only when the test uses the 11 checkpoints that have both an alignment and a published LAMBADA score (steps 0 to 1,000).</p>
+      <p>In that window, LAMBADA accuracy is <strong>exactly zero</strong> up to step 512 for five of the six models. The lagged accuracy is then a column of zeros, so the reverse test returns <i>p</i> = 1 by construction. That explains the five values of exactly 1.000. The exception, Pythia-1B, is the only model with a nonzero score at step 512, and the only one with a significant reverse test.</p>
+    </div>
+  </div>
+
+  <div class="two-col fig-row">
+    <figure class="fig">
+      <div id="stress"></div>
+      <figcaption><strong>Figure 2.</strong> How often each change still gives a lead. Computed live. Hover a bar for run-by-run results.</figcaption>
+    </figure>
+    <figure class="fig">
+      <div id="placebo"></div>
+      <figcaption><strong>Figure 3.</strong> The placebo grid. Each cell pairs one model's performance (row) with another model's alignment (column) in the paper's setting. Blue means a lead. Outlined cells are the true pairs. Click a cell to open it in the test above.</figcaption>
+    </figure>
+  </div>
+  <p><strong>Stress tests and placebos.</strong> For Pythia, the lead holds with all 18 checkpoints (6 of 6), with PIQA (5 of 6), after differencing (5 of 6), and at lag 2 (4 of 6). MixNet does not survive these changes, and with mutual <i>k</i>-NN only 2 of 10 runs show a lead. The decisive test is the placebo. The 30 mismatched pairs show a lead <strong>as often as the true pairs</strong> (93% against 83%), and a model's own alignment ranks only 3.3 to 3.5 of 6 as a predictor of its accuracy, as expected by chance. The test detects a timing shared by the whole suite, not a link between a model's alignment and its own performance.</p>
+
+  <h3 class="sub">4.3 Beyond the paper's analyses</h3>
+  <p>The released data support four further tests that the paper does not report.</p>
+
+  <h4 class="finding">Measuring performance gradually reverses the order</h4>
+  <figure class="fig wide">
+    <div id="timing"></div>
+    <figcaption><strong>Figure 4.</strong> For each Pythia model, the training steps over which a curve covers 10% (open) to 50% (filled) of its rise from step 0 to its maximum. Perplexity and accuracy come from the same LAMBADA evaluation. Models below the dotted line (in gray italics) are not in the paper's Table 6.</figcaption>
+  </figure>
+  <p>The LAMBADA files also report perplexity, which changes from the first step of training. With log-perplexity in the paper's own test window, the result reverses. Performance predicts alignment in all six models (<i>p</i> = 2 × 10<sup>−5</sup> to 0.011), and none shows a lead (try preset ④ above). Perplexity starts to improve (steps 150 to 215) before alignment does (steps 195 to 330) in every model, and both reach their midpoints at similar steps. Only accuracy lags far behind. The reversed test is no more specific than the original, since perplexity also predicts all 30 mismatched models' alignment. So the direction of the asymmetry is set by how performance is scored <a class="cite" href="#ref-schaeffer">[Schaeffer et al., 2023]</a>. The two largest models, left out of the paper's table, do not follow the pattern at all. Their alignment falls early in training, and Pythia-12B never rises above its value at step 0.</p>
+
+  <h4 class="finding">Untrained networks are already aligned</h4>
+  <div class="panel">
+    <div class="controls inline">
+      <label class="grow">Training step for Pythia <output id="o-step"></output><input type="range" id="u-step" min="0" max="17" value="0" step="1"></label>
+      <button type="button" class="btn small" id="u-play">▶ Play training</button>
+    </div>
+    <div id="untrained"></div>
+    <p class="hint" id="u-msg"></p>
+  </div>
+  <p class="after-panel"><strong>Figure 5.</strong> Alignment against model size. Gray dots are the 36 trained language models. Blue dots are the Pythia models at the chosen training step, where step 0 is a network with random weights.</p>
+  <p>Untrained alignment grows tenfold with size, from 0.006 for 70M to 0.060 for 12B. Training roughly doubles it up to 2.8B and adds little or nothing for the two largest models. The <strong>untrained Pythia-12B outscores 15 of the 36 trained language models</strong>, including Llama-3.2-3B and Phi-3-mini. The paper's noise-ceiling rule reproduces for trained models (3%, 48%, and 87% of regions for the bottom, middle, and top thirds, against the paper's 6%, 47%, and 88%), but it also gives 18% for the untrained Pythia-12B. Much of the score reflects size and architecture rather than learning.</p>
+
+  <h4 class="finding">The cross-model correlation is specific to CKA and to model families</h4>
+  <figure class="fig wide">
+    <div class="controls inline">
+      <div class="seg-wrap"><span>Show</span>
+        <div class="seg" id="m-mode">
+          <button type="button" data-v="r">Correlation with performance</button>
+          <button type="button" data-v="partial">After removing model size</button>
+        </div></div>
+    </div>
+    <div id="measures"></div>
+    <figcaption><strong>Figure 6.</strong> Correlation between alignment and Leaderboard score across 36 language models, for each of the 27 similarity measures released (one subject). The paper's measure is highlighted. Lines are 95% bootstrap intervals.</figcaption>
+  </figure>
+  <p>The released scores reproduce the paper's <i>r</i> = 0.885 and partial <i>r</i> = 0.54 exactly. But only RBF-CKA, the family most correlated with size, correlates strongly with performance (<i>r</i> = 0.50 to 0.91 across kernel sizes, against −0.09 to 0.42 for the three nearest-neighbor families). Alignment does predict performance beyond size (leave-one-out <i>R</i>² rises from 0.69 to 0.77, permutation <i>p</i> = 0.001). But once each model family (Qwen1.5, Qwen2.5, Gemma-2, and so on) gets its own baseline, its effect falls from 7.1 to 1.6 Leaderboard points per standard deviation (95% CI −1.0 to 4.1). The partial correlation mostly separates families, although 36 models give this test little power.</p>
+
+  <h4 class="finding">Alignment is one number per model</h4>
+  <div class="panel">
+    <div class="controls inline">
+      <label class="grow">Model <select id="r-model"></select></label>
+      <div class="seg-wrap"><span>Show</span>
+        <div class="seg" id="r-mode">
+          <button type="button" data-v="raw">Raw scores</button>
+          <button type="button" data-v="norm">Divided by model's average</button>
+        </div></div>
+    </div>
+    <div id="regions"></div>
+    <p class="hint" id="r-msg"></p>
+  </div>
+  <p class="after-panel"><strong>Figure 7.</strong> Alignment in each of the 180 brain regions, sorted by the average language model. The gray band covers all 36 trained models.</p>
+  <p>Reading alignment region by region, as the paper does, requires models to differ in <em>which</em> regions they match. They do not. The first principal component of the model-by-region matrix explains at least <strong>99.9%</strong> of the variance across the language models (in every subject), their layers, the Pythia checkpoints, and the MixNet checkpoints. An untrained Pythia, the weakest and strongest LLMs, and a vision network share one regional profile. Every region correlates with Leaderboard score at 0.883 to 0.887, and none does once the first component is removed. The shared profile follows each region's inter-subject reliability (Spearman 0.87). So it reflects the brain data, and the score measures how much stimulus structure a network has overall, not where in cortex it matches.</p>
+</section>
+
+<!-- ======================================================= 5 -->
+<section id="discussion">
+  <h2><span class="num">5</span>Discussion and conclusion</h2>
+  <div class="question answer-box">
+    <p class="q-label">Answer to our question</p>
+    <p>No. On the authors' own data, a network does <strong>not</strong> become brain-like before it becomes good at its task. The apparent lead comes from all-or-nothing accuracy, reverses with perplexity, and appears just as often with a different model's alignment. Alignment is a <strong>companion of learning</strong>, not a leading indicator of it.</p>
+  </div>
+
+  <div class="cards disc">
+    <div class="card">
+      <h3>What the paper does well</h3>
+      <p>Unusual scale (630 models, two modalities, the whole cortex, training checkpoints) with one consistent pipeline. Careful in places, too. It notes that language results are visual-semantic, reports partial correlations, noise ceilings and tests in both directions, and releases its code and scores. That release holds up, since all 20 Granger decisions and <i>r</i> = 0.885 reproduce.</p>
+    </div>
+    <div class="card">
+      <h3>The temporal claim</h3>
+      <p>Even at face value, vision is weak. MixNet-M and L are significant in <em>both</em> directions and XL in neither. In Pythia, five of six reverse tests return <i>p</i> = 1 by construction, the order reverses with perplexity, and mismatched pairs pass as often as true ones. The evidence shows that alignment and accuracy move at about the same time across the suite, not that a run's early alignment forecasts its own later performance.</p>
+    </div>
+    <div class="card">
+      <h3>Regional claims</h3>
+      <p>The second claim rests on reading alignment region by region. But one component explains 99.9% of the variance, very different networks share one profile, and that profile follows the reliability of the fMRI signal. The regional maps describe the data more than the models, and differences between modalities sit in a small residual the paper does not test.</p>
+    </div>
+    <div class="card">
+      <h3>Performance and alignment across models</h3>
+      <p>Model size is a strong confound. Controlling for it lowers the correlation from 0.88 to 0.54 for language and from 0.50 to 0.31 for vision (the paper's Table 7), and for MMLU-PRO the partial correlation is not significant (<i>p</i> = 0.119). We add three caveats. The correlation is specific to RBF-CKA, much of what remains separates model families, and untrained networks are already aligned.</p>
+    </div>
+    <div class="card">
+      <h3>What the noise ceiling measures</h3>
+      <p>Mean alignment meets the inter-subject ceiling in 78% of regions for language models. If a model can match a brain better than another person's brain does, the ceiling is not an upper bound, likely because models are noise-free and fMRI is not. By the paper's own rule, an <em>untrained</em> Pythia-12B meets the ceiling in 18% of regions.</p>
+    </div>
+    <div class="card">
+      <h3>One metric and the evolutionary framing</h3>
+      <p>All headline results use RBF-CKA on NSD. The released nearest-neighbor measures correlate only weakly with performance and show a lead in only 2 of 10 runs. "Convergent evolution" also goes too far. The models learn from data people made, and part of the similarity exists before any learning, so architecture alone explains some of it.</p>
+    </div>
+  </div>
+
+  <h3 class="sub">Questions for the authors</h3>
+  <ol class="qs">
+    <li>Why does the Pythia test stop at step 1,000, and does the order hold with perplexity?</li>
+    <li>Does the lead pass a placebo with mismatched models?</li>
+    <li>Why are Pythia-6.9B and 12B, whose scores are released, left out of Table 6?</li>
+    <li>How much of the score remains after subtracting an untrained baseline?</li>
+    <li>Do the rankings and regional maps survive with linear encoding models or classic RSA, and what regional differences remain once the first component is removed?</li>
+    <li>How should the noise ceiling be read when models, including untrained ones, exceed it?</li>
+    <li>Would adding alignment as a training objective speed up learning? That would test the "early correlate" claim directly.</li>
+  </ol>
+
+  <h3 class="sub">Conclusion</h3>
+  <p>Shen et al. provide the largest comparison so far of how AI models and the human brain organize the same images, and their released code and scores reproduce. Their cross-sectional finding holds for RBF-CKA, but model size, family, and architecture explain much of it. Their regional maps reduce to nearly one number per model. Their temporal finding, the most interesting claim, is the least secure. Alignment is best described as a companion of learning rather than a leading indicator of it, and "convergent evolution" remains an analogy rather than a finding.</p>
+</section>
+
+<!-- ======================================================= 6 -->
+<section id="references">
+  <h2><span class="num">6</span>References</h2>
+  <ol class="refs">
+    <li id="ref-alkhamissi">Badr AlKhamissi, Greta Tuckute, Antoine Bavard, and Martin Schrimpf. From language to cognition: How LLMs outgrow the human language network. In <em>Proceedings of EMNLP</em>, 2025.</li>
+    <li id="ref-allen">Emily J. Allen, Ghislain St-Yves, Yihan Wu, Jesse L. Breedlove, Jacob S. Prince, Logan T. Dowdle, Matthias Nau, Brad Caron, Franco Pestilli, Ian Charest, J. Benjamin Hutchinson, Thomas Naselaris, and Kendrick Kay. A massive 7T fMRI dataset to bridge cognitive neuroscience and artificial intelligence. <em>Nature Neuroscience</em>, 25(1):116–126, 2022.</li>
+    <li id="ref-biderman">Stella Biderman, Hailey Schoelkopf, Quentin Gregory Anthony, Herbie Bradley, Kyle O'Brien, Eric Hallahan, Mohammad Aflah Khan, Shivanshu Purohit, USVSN Sai Prashanth, Edward Raff, et al. Pythia: A suite for analyzing large language models across training and scaling. In <em>Proceedings of ICML</em>, pages 2397–2430, 2023.</li>
+    <li id="ref-bisk">Yonatan Bisk, Rowan Zellers, Ronan Le Bras, Jianfeng Gao, and Yejin Choi. PIQA: Reasoning about physical commonsense in natural language. In <em>Proceedings of AAAI</em>, volume 34, pages 7432–7439, 2020.</li>
+    <li id="ref-cao">Rosa Cao and Daniel Yamins. Explanatory models in neuroscience, part 2: Functional intelligibility and the contravariance principle. <em>Cognitive Systems Research</em>, 85:101200, 2024.</li>
+    <li id="ref-caucheteux">Charlotte Caucheteux and Jean-Rémi King. Brains and algorithms partially converge in natural language processing. <em>Communications Biology</em>, 5(1):134, 2022.</li>
+    <li id="ref-conwell">Colin Conwell, Jacob S. Prince, Kendrick N. Kay, George A. Alvarez, and Talia Konkle. A large-scale examination of inductive biases shaping high-level visual representation in brains and machines. <em>Nature Communications</em>, 15(1):9383, 2024.</li>
+    <li id="ref-davari">MohammadReza Davari, Stefan Horoi, Amine Natik, Guillaume Lajoie, Guy Wolf, and Eugene Belilovsky. Reliability of CKA as a similarity measure in deep learning. In <em>ICLR</em>, 2023.</li>
+    <li id="ref-glasser">Matthew F. Glasser, Timothy S. Coalson, Emma C. Robinson, Carl D. Hacker, John Harwell, Essa Yacoub, Kamil Ugurbil, Jesper Andersson, Christian F. Beckmann, Mark Jenkinson, et al. A multi-modal parcellation of human cerebral cortex. <em>Nature</em>, 536(7615):171–178, 2016.</li>
+    <li id="ref-gokce">Abdulkadir Gokce and Martin Schrimpf. Scaling laws for task-optimized models of the primate visual ventral stream. In <em>Proceedings of ICML</em>, 2025.</li>
+    <li id="ref-granger">Clive W. J. Granger. Investigating causal relations by econometric models and cross-spectral methods. <em>Econometrica</em>, 37(3):424–438, 1969.</li>
+    <li id="ref-newbold">Clive W. J. Granger and Paul Newbold. Spurious regressions in econometrics. <em>Journal of Econometrics</em>, 2(2):111–120, 1974.</li>
+    <li id="ref-gretton">Arthur Gretton, Olivier Bousquet, Alex Smola, and Bernhard Schölkopf. Measuring statistical dependence with Hilbert-Schmidt norms. In <em>Algorithmic Learning Theory (ALT)</em>, pages 63–77, 2005.</li>
+    <li id="ref-huh">Minyoung Huh, Brian Cheung, Tongzhou Wang, and Phillip Isola. Position: The platonic representation hypothesis. In <em>Proceedings of ICML</em>, 2024.</li>
+    <li id="ref-kornblith">Simon Kornblith, Mohammad Norouzi, Honglak Lee, and Geoffrey Hinton. Similarity of neural network representations revisited. In <em>Proceedings of ICML</em>, PMLR 97, pages 3519–3529, 2019.</li>
+    <li id="ref-kriegeskorte2015">Nikolaus Kriegeskorte. Deep neural networks: a new framework for modeling biological vision and brain information processing. <em>Annual Review of Vision Science</em>, 1(1):417–446, 2015.</li>
+    <li id="ref-kriegeskorte2008">Nikolaus Kriegeskorte, Marieke Mur, and Peter A. Bandettini. Representational similarity analysis: connecting the branches of systems neuroscience. <em>Frontiers in Systems Neuroscience</em>, 2:4, 2008.</li>
+    <li id="ref-lin">Tsung-Yi Lin, Michael Maire, Serge Belongie, James Hays, Pietro Perona, Deva Ramanan, Piotr Dollár, and C. Lawrence Zitnick. Microsoft COCO: Common objects in context. In <em>ECCV</em>, pages 740–755, 2014.</li>
+    <li id="ref-linsley">Drew Linsley, Ivan F. Rodriguez, Thomas Fel, Michael Arcaro, Saloni Sharma, Margaret Livingstone, and Thomas Serre. Performance-optimized deep neural networks are evolving into worse models of inferotemporal visual cortex. In <em>NeurIPS</em>, 2023.</li>
+    <li id="ref-paperno">Denis Paperno, Germán Kruszewski, Angeliki Lazaridou, Ngoc Quan Pham, Raffaella Bernardi, Sandro Pezzelle, Marco Baroni, Gemma Boleda, and Raquel Fernández. The LAMBADA dataset: Word prediction requiring a broad discourse context. In <em>Proceedings of ACL</em>, pages 1525–1534, 2016.</li>
+    <li id="ref-schaeffer">Rylan Schaeffer, Brando Miranda, and Sanmi Koyejo. Are emergent abilities of large language models a mirage? In <em>NeurIPS</em>, volume 36, 2023.</li>
+    <li id="ref-schrimpf">Martin Schrimpf, Idan Asher Blank, Greta Tuckute, Carina Kauf, Eghbal A. Hosseini, Nancy Kanwisher, Joshua B. Tenenbaum, and Evelina Fedorenko. The neural architecture of language: Integrative modeling converges on predictive processing. <em>PNAS</em>, 118(45):e2105646118, 2021.</li>
+    <li id="ref-shen">Guobin Shen, Dongcheng Zhao, Yiting Dong, Qian Zhang, and Yi Zeng. Alignment between brains and AI: Evidence for convergent evolution across modalities, scales and training trajectories. In <em>Proceedings of ICML</em>, PMLR 306, 2026. <a href="https://proceedings.mlr.press/v306/shen26ae.html">proceedings.mlr.press/v306/shen26ae.html</a>. Code and data: <a href="https://github.com/FloyedShen/BrainAlign">github.com/FloyedShen/BrainAlign</a>.</li>
+    <li id="ref-storrs">Katherine R. Storrs, Tim C. Kietzmann, Alexander Walther, Johannes Mehrer, and Nikolaus Kriegeskorte. Diverse deep neural networks all predict human inferior temporal cortex well, after training and fitting. <em>Journal of Cognitive Neuroscience</em>, 33(10):2044–2064, 2021.</li>
+    <li id="ref-tan">Mingxing Tan and Quoc V. Le. MixConv: Mixed depthwise convolutional kernels. In <em>BMVC</em>, 2019.</li>
+    <li id="ref-williams">Alex H. Williams, Erin Kunz, Simon Kornblith, and Scott Linderman. Generalized shape metrics on neural representations. In <em>NeurIPS</em>, volume 34, pages 4738–4750, 2021.</li>
+    <li id="ref-yamins2016">Daniel L. K. Yamins and James J. DiCarlo. Using goal-driven deep learning models to understand sensory cortex. <em>Nature Neuroscience</em>, 19(3):356–365, 2016.</li>
+    <li id="ref-yamins2014">Daniel L. K. Yamins, Ha Hong, Charles F. Cadieu, Ethan A. Solomon, Darren Seibert, and James J. DiCarlo. Performance-optimized hierarchical models predict neural responses in higher visual cortex. <em>PNAS</em>, 111(23):8619–8624, 2014.</li>
+    <li id="ref-yeo">B. T. Thomas Yeo, Fenna M. Krienen, Jorge Sepulcre, Mert R. Sabuncu, Danial Lashkari, Marisa Hollinshead, Joshua L. Roffman, Jordan W. Smoller, Lilla Zöllei, Jonathan R. Polimeni, et al. The organization of the human cerebral cortex estimated by intrinsic functional connectivity. <em>Journal of Neurophysiology</em>, 106(3):1125–1165, 2011.</li>
+  </ol>
+</section>
+
+</main>
+
+<footer>
+  <p>Built for the CS 7150 poster session. Every number comes from the scores released by Shen et al. and is computed in your browser. The page works offline and sends no data anywhere.</p>
+</footer>
+
+<noscript><p class="noscript">The interactive figures need JavaScript. The text still covers every result.</p></noscript>
+
+<script src="assets/data.js"></script>
+<script src="assets/stats.js"></script>
+<script src="assets/model.js"></script>
+<script src="assets/viz.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
