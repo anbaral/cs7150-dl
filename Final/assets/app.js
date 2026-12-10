@@ -2,8 +2,11 @@
 (function () {
   'use strict';
   const D = window.DATA, S = window.Stats, M = window.Model, V = window.V;
-  const C = { aln: '#257de0', acc: '#e0581c', ppl: '#00a383', piqa: '#e0581c', top1: '#e0581c',
-    ink: '#1b1b1f', ink2: '#55555d', ink3: '#8a8a92', line: '#e4e1da', soft: '#f4f2ed', neutral: '#b9b6ae' };
+  // Colours are CSS variables, so every chart follows the light / dark theme without redrawing.
+  const C = { aln: 'var(--aln)', acc: 'var(--acc)', ppl: 'var(--ppl)', piqa: 'var(--acc)', top1: 'var(--acc)',
+    ink: 'var(--ink)', ink2: 'var(--ink-2)', ink3: 'var(--ink-3)', line: 'var(--line)', soft: 'var(--surface-2)', neutral: 'var(--neutral)',
+    ring: 'var(--surface)', panel: 'var(--bg)', band: 'var(--band)', row: 'var(--row)', ci: 'var(--ci)', both: 'var(--both)', neither: 'var(--neither)',
+    alnSoft: 'var(--aln-soft)', violet: 'var(--violet)' };
   const $ = id => document.getElementById(id);
   const fmtP = p => !isFinite(p) ? 'n/a' : p >= 0.001 ? p.toFixed(3) : p.toExponential(1).replace('e-', '×10⁻').replace(/⁻(\d+)/, (_, d) => '⁻' + sup(d));
   const sup = d => d.split('').map(c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+c]).join('');
@@ -11,69 +14,6 @@
   const scoreName = { acc: 'LAMBADA accuracy', nlppl: 'LAMBADA perplexity (lower is better, shown flipped)', piqa: 'PIQA accuracy', top1: 'ImageNet top-1 accuracy' };
   const scoreShort = { acc: 'accuracy', nlppl: 'perplexity', piqa: 'PIQA accuracy', top1: 'top-1 accuracy' };
   const safe = (name, fn) => { try { fn(); } catch (e) { console.error(name, e); const n = $(name); if (n) n.innerHTML = '<p class="hint">This figure could not be drawn in this browser.</p>'; } };
-
-  // =================================================================== 1. pipeline diagram
-  function pipeline() {
-    const W = 1000, H = 300, s = V.svg($('pipeline'), W, H, 'Diagram of the alignment pipeline');
-    const g = V.el('g', {}, s);
-    const box = (x, y, w, h, fill, stroke) => V.el('rect', { x, y, width: w, height: h, rx: 12, fill, stroke: stroke || C.line }, g);
-    const txt = (x, y, t, o) => V.el('text', Object.assign({ x, y, 'text-anchor': 'middle', text: t, fill: C.ink, 'font-size': 13 }, o || {}), g);
-    const arrow = (x1, y1, x2, y2, col) => {
-      V.el('path', { d: `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2 - 7},${y2}`, fill: 'none', stroke: col || C.ink3, 'stroke-width': 1.6 }, g);
-      V.el('path', { d: `M${x2 - 8},${y2 - 5} L${x2},${y2} L${x2 - 8},${y2 + 5}`, fill: 'none', stroke: col || C.ink3, 'stroke-width': 1.6 }, g);
-    };
-    // photo
-    box(14, 110, 92, 80, '#fff');
-    V.el('rect', { x: 22, y: 118, width: 76, height: 56, rx: 4, fill: '#dbe9f7' }, g);
-    V.el('circle', { cx: 80, cy: 132, r: 7, fill: '#f2b84b' }, g);
-    V.el('path', { d: 'M22,174 L46,146 L62,162 L74,150 L98,174 Z', fill: '#7aa974' }, g);
-    txt(60, 208, 'natural photo', { fill: C.ink2, 'font-size': 12 });
-    txt(60, 224, '(2,770 shared)', { fill: C.ink3, 'font-size': 11 });
-    // model branch
-    box(160, 30, 170, 92, '#fff');
-    for (let i = 0; i < 5; i++) V.el('rect', { x: 178 + i * 28, y: 48 + Math.abs(2 - i) * 6, width: 18, height: 44 - Math.abs(2 - i) * 12, rx: 4, fill: i === 3 ? C.aln : '#cfe0f5' }, g);
-    txt(245, 112, 'AI model, one layer', { 'font-size': 12.5 });
-    // brain branch
-    box(160, 178, 170, 92, '#fff');
-    V.el('path', { d: 'M200,236 C188,214 206,192 232,196 C246,184 274,186 284,200 C304,202 308,226 294,238 C292,254 264,258 250,250 C236,260 208,256 200,236 Z', fill: '#f6dfd3', stroke: '#d9a58c', 'stroke-width': 1.2 }, g);
-    V.el('path', { d: 'M224,214 C236,222 246,210 258,220 M216,236 C232,240 250,230 270,240', fill: 'none', stroke: '#d9a58c', 'stroke-width': 1.2 }, g);
-    V.el('circle', { cx: 272, cy: 222, r: 6, fill: C.acc }, g);
-    txt(245, 266, 'person in fMRI, one region', { 'font-size': 12.5 });
-    arrow(106, 150, 160, 76); arrow(106, 150, 160, 224);
-    // matrices
-    const mat = (x, y, label, sub, col) => {
-      box(x, y, 150, 92, '#fff');
-      const n = 8;
-      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-        const same = Math.floor(i / 2) === Math.floor(j / 2), v = i === j ? 1 : same ? 0.65 : 0.12 + 0.1 * ((i * 7 + j * 3) % 3);
-        V.el('rect', { x: x + 12 + j * 8, y: y + 12 + i * 8, width: 8, height: 8, fill: col, 'fill-opacity': v }, g);
-      }
-      txt(x + 112, y + 40, label, { 'font-size': 18, 'font-family': 'Georgia, serif', 'font-style': 'italic' });
-      txt(x + 112, y + 58, sub, { 'font-size': 11, fill: C.ink3 });
-      txt(x + 75, y + 86, 'photo × photo similarity', { 'font-size': 11, fill: C.ink2 });
-    };
-    mat(380, 30, 'K', 'model', C.aln); mat(380, 178, 'L', 'brain', C.acc);
-    arrow(330, 76, 380, 76); arrow(330, 224, 380, 224);
-    // CKA
-    V.el('circle', { cx: 610, cy: 150, r: 44, fill: '#fff', stroke: C.ink, 'stroke-width': 1.6 }, g);
-    txt(610, 147, 'CKA', { 'font-size': 18, 'font-weight': 700 });
-    txt(610, 165, 'agreement', { 'font-size': 11, fill: C.ink3 });
-    arrow(530, 76, 568, 140); arrow(530, 224, 568, 160);
-    txt(610, 220, 'one score per model,', { 'font-size': 11.5, fill: C.ink2 });
-    txt(610, 235, 'layer, region, subject', { 'font-size': 11.5, fill: C.ink2 });
-    txt(610, 250, '(about 60 million)', { 'font-size': 11.5, fill: C.ink3 });
-    // two analyses
-    box(712, 44, 270, 86, '#fff');
-    txt(847, 70, 'Across 36 language models', { 'font-weight': 600 });
-    txt(847, 90, 'Do better models score higher?', { fill: C.ink2, 'font-size': 12.5 });
-    txt(847, 110, 'paper: r = 0.89', { fill: C.ink3, 'font-size': 12 });
-    box(712, 170, 270, 96, C.aln_soft || '#e3eefc', C.aln);
-    txt(847, 196, 'Across training checkpoints', { 'font-weight': 600 });
-    txt(847, 216, 'Does alignment rise before', { fill: C.ink, 'font-size': 12.5 });
-    txt(847, 232, 'performance? (Granger test)', { fill: C.ink, 'font-size': 12.5 });
-    txt(847, 254, '★ the focus of this review', { fill: C.aln, 'font-size': 12, 'font-weight': 700 });
-    arrow(654, 150, 712, 87); arrow(654, 150, 712, 218, C.aln);
-  }
 
   // =================================================================== 2. CKA playground
   function ckaPlayground() {
@@ -87,7 +27,7 @@
     }
     for (let i = 0; i < n; i++) noise.push([gauss(), gauss()]);
     const order = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-    const colors = ['#257de0', '#e0581c', '#00a383', '#8a63d2'], shapes = ['circle', 'square', 'triangle', 'diamond'];
+    const colors = [C.aln, C.acc, C.ppl, C.violet], shapes = ['circle', 'square', 'triangle', 'diamond'];
     const catName = ['animals', 'vehicles', 'food', 'scenes'];
 
     const ctl = { rot: $('c-rot'), scale: $('c-scale'), noise: $('c-noise'), shuf: $('c-shuf'), sig: $('c-sig') };
@@ -133,16 +73,16 @@
     }
     function marker(g, shape, x, y, col) {
       const r = 4.6;
-      if (shape === 'circle') return V.el('circle', { cx: x, cy: y, r, fill: col, stroke: '#fff', 'stroke-width': 1 }, g);
-      if (shape === 'square') return V.el('rect', { x: x - r * .9, y: y - r * .9, width: r * 1.8, height: r * 1.8, fill: col, stroke: '#fff', 'stroke-width': 1 }, g);
-      if (shape === 'triangle') return V.el('path', { d: `M${x},${y - r * 1.15} L${x + r * 1.1},${y + r * .85} L${x - r * 1.1},${y + r * .85} Z`, fill: col, stroke: '#fff', 'stroke-width': 1 }, g);
-      return V.el('path', { d: `M${x},${y - r * 1.25} L${x + r * 1.1},${y} L${x},${y + r * 1.25} L${x - r * 1.1},${y} Z`, fill: col, stroke: '#fff', 'stroke-width': 1 }, g);
+      if (shape === 'circle') return V.el('circle', { cx: x, cy: y, r, fill: col, stroke: C.ring, 'stroke-width': 1 }, g);
+      if (shape === 'square') return V.el('rect', { x: x - r * .9, y: y - r * .9, width: r * 1.8, height: r * 1.8, fill: col, stroke: C.ring, 'stroke-width': 1 }, g);
+      if (shape === 'triangle') return V.el('path', { d: `M${x},${y - r * 1.15} L${x + r * 1.1},${y + r * .85} L${x - r * 1.1},${y + r * .85} Z`, fill: col, stroke: C.ring, 'stroke-width': 1 }, g);
+      return V.el('path', { d: `M${x},${y - r * 1.25} L${x + r * 1.1},${y} L${x},${y + r * 1.25} L${x - r * 1.1},${y} Z`, fill: col, stroke: C.ring, 'stroke-width': 1 }, g);
     }
     function scatter(node, P, title, sub) {
       const W = 240, H = 250, s = V.svg(node, W, H, title);
       const ext = Math.max(3.2, ...P.map(p => Math.max(Math.abs(p[0]), Math.abs(p[1])))) * 1.05;
       const x = V.linear(-ext, ext, 10, W - 10), y = V.linear(-ext, ext, H - 18, 34);
-      V.el('rect', { x: 4, y: 26, width: W - 8, height: H - 38, rx: 10, fill: '#fbfaf7', stroke: C.line }, s);
+      V.el('rect', { x: 4, y: 26, width: W - 8, height: H - 38, rx: 10, fill: C.panel, stroke: C.line }, s);
       V.el('text', { x: 8, y: 16, text: title, class: 'title' }, s);
       V.el('text', { x: W - 6, y: 16, text: sub, 'text-anchor': 'end' }, s);
       P.forEach((p, i) => { const m = marker(s, shapes[cat[i]], x(p[0]), y(p[1]), colors[cat[i]]); V.hover(m, `photo ${i + 1} · <b>${catName[cat[i]]}</b>`); });
@@ -252,7 +192,7 @@
       let k = 0; while (k < r.pAll.v.length && r.pAll.v[k] <= (score === 'top1' ? 0.002 : 0)) k++;
       if (k > 0) {
         const xe = x(Math.log1p(r.pAll.steps[k - 1]));
-        V.el('rect', { x: m.l, y: m.t, width: xe - m.l, height: H - m.b - m.t, fill: '#efede8' }, s);
+        V.el('rect', { x: m.l, y: m.t, width: xe - m.l, height: H - m.b - m.t, fill: C.band }, s);
         V.el('text', { x: m.l + 8, y: m.t + 16, text: score === 'top1' ? 'accuracy ≈ 0 (chance)' : 'accuracy is exactly 0', fill: C.ink3, 'font-size': 12 }, s);
       }
     }
@@ -263,8 +203,8 @@
     const plo = Math.min(...r.pAll.v), phi = Math.max(...r.pAll.v), alo = Math.min(...r.aAll.v), ahi = Math.max(...r.aAll.v);
     r.steps.forEach((st, i) => {
       const xx = x(Math.log1p(st));
-      V.el('circle', { cx: xx, cy: y((r.p[i] - plo) / (phi - plo || 1)), r: 4.2, fill: '#fff', stroke: pc, 'stroke-width': 2 }, s);
-      V.el('circle', { cx: xx, cy: y((r.a[i] - alo) / (ahi - alo || 1)), r: 4.2, fill: C.aln, stroke: '#fff', 'stroke-width': 1.2 }, s);
+      V.el('circle', { cx: xx, cy: y((r.p[i] - plo) / (phi - plo || 1)), r: 4.2, fill: C.ring, stroke: pc, 'stroke-width': 2 }, s);
+      V.el('circle', { cx: xx, cy: y((r.a[i] - alo) / (ahi - alo || 1)), r: 4.2, fill: C.aln, stroke: C.ring, 'stroke-width': 1.2 }, s);
       V.el('line', { x1: xx, x2: xx, y1: H - m.b, y2: H - m.b - 6, stroke: C.ink, 'stroke-width': 1.5 }, s);
     });
     // direct labels
@@ -299,13 +239,29 @@
       <div class="track"><div class="fill" style="width:${isFinite(p) ? pos(p) : 0}%;background:${col};opacity:${sig ? 1 : .35}"></div><div class="thr" style="left:${pos(0.05)}%"></div></div>
       <div class="cap">${!isFinite(p) ? 'too few checkpoints' : sig ? 'significant (past the 0.05 line)' : 'not significant'}</div></div>`;
   }
+  // Forecast error with the other curve's past added, as a share of the error from the curve's own past alone.
+  function errRatio(cause, effect, lag) {
+    const n = effect.length, m = n - lag;
+    if (m - (2 * lag + 1) < 1) return NaN;
+    const Y = effect.slice(lag), ones = new Array(m).fill(1), own = [], other = [];
+    for (let k = 1; k <= lag; k++) { own.push(effect.slice(lag - k, n - k)); other.push(cause.slice(lag - k, n - k)); }
+    const rr = S.rss([ones, ...own], Y), rf = S.rss([ones, ...own, ...other], Y);
+    return rr > 1e-30 ? rf / rr : 1;
+  }
+  function ferr(r, pc) {
+    const f = errRatio(r.ta, r.tp, r.lag), b = errRatio(r.tp, r.ta, r.lag);
+    const row = (label, v, col) => `<div class="ferr-row"><span>${label}</span><div class="ferr-track"><div class="ferr-base"></div><div class="ferr-fill" style="width:${isFinite(v) ? Math.max(1.5, v * 100) : 0}%;background:${col}"></div></div><b>${isFinite(v) ? Math.round(v * 100) + '%' : 'n/a'}</b></div>`;
+    return `<div class="ferr"><div class="ferr-title">Forecast error of each curve once the other curve's past is added <span class="muted">(own past alone = 100%)</span></div>
+      ${row('performance', f, C.aln)}${row('alignment', b, pc)}
+      <div class="cap">A short bar means the other curve helped. The <i>p</i>-values above ask whether the drop is bigger than chance.</div></div>`;
+  }
   function labResult(r, alnOf, mix) {
     const H = {
       lead: ['Alignment comes first', C.aln], reverse: ['Performance comes first', C.ppl],
       both: ['Both predict each other, so no order', C.ink], neither: ['Neither predicts the other', C.ink2], 'n/a': ['Too few checkpoints for this test', C.ink2] }[r.verdict];
     $('lab-verdict').innerHTML = `<small>The test says</small><span style="color:${H[1]}">${H[0]}</span>`;
     const pc = !mix && lab.score === 'nlppl' ? C.ppl : C.acc;
-    $('lab-p').innerHTML = pbar('Alignment → performance', r.fwd, C.aln) + pbar('Performance → alignment', r.rev, pc);
+    $('lab-p').innerHTML = pbar('Alignment → performance', r.fwd, C.aln) + pbar('Performance → alignment', r.rev, pc) + ferr(r, pc);
     const st = [];
     const zeros = r.p.filter(v => v === 0).length;
     if (alnOf !== lab.perf) st.push(`This pairs ${M.NAME(lab.perf)}'s performance with <b>${M.NAME(alnOf)}'s</b> alignment. Nothing links the two models, ${r.verdict === 'lead' ? 'yet the test still says alignment comes first.' : 'and the test gives ' + H[0].toLowerCase() + '.'}`);
@@ -360,7 +316,7 @@
       const yy = m.t + i * rowH, k = res.filter(z => z.r.verdict === 'lead').length, share = k / res.length;
       const g = V.el('g', {}, s);
       V.el('text', { x: m.l - 10, y: yy + rowH / 2 + 4, 'text-anchor': 'end', text: label, fill: kind === 'key' ? C.ink : C.ink2, 'font-weight': kind === 'key' ? 700 : 400, 'font-size': 12.5 }, g);
-      V.el('rect', { x: m.l, y: yy + 7, width: x(1) - m.l, height: rowH - 14, rx: 5, fill: '#f4f2ed' }, g);
+      V.el('rect', { x: m.l, y: yy + 7, width: x(1) - m.l, height: rowH - 14, rx: 5, fill: C.soft }, g);
       V.el('rect', { x: m.l, y: yy + 7, width: Math.max(0, x(share) - m.l), height: rowH - 14, rx: 5, fill: C.aln, 'fill-opacity': kind === 'base' ? 0.55 : 1 }, g);
       V.el('text', { x: W - m.r + 8, y: yy + rowH / 2 + 4, text: `${k} / ${res.length}`, fill: C.ink, 'font-weight': 600, 'font-size': 12.5 }, g);
       V.hover(g, () => `<b>${label}</b><br>` + res.slice(0, 12).map(z => `${z.m.length < 12 ? M.NAME(z.m) : z.m}: ${z.r.verdict === 'lead' ? '<b>alignment first</b>' : z.r.verdict}`).join('<br>') + (res.length > 12 ? `<br><span class="muted">…and ${res.length - 12} more</span>` : ''));
@@ -380,7 +336,7 @@
     const ms = M.PAPER6, n = ms.length, cell = 50, m = { l: 96, t: 66, r: 10, b: 52 };
     const W = m.l + n * cell + m.r, H = m.t + n * cell + m.b;
     const s = V.svg($('g-svg'), W, H, 'Placebo grid of Granger verdicts');
-    const col = { lead: C.aln, reverse: C.ppl, both: '#9b978e', neither: '#ece9e3', 'n/a': '#fff' };
+    const col = { lead: C.aln, reverse: C.ppl, both: C.both, neither: C.neither, 'n/a': C.ring };
     V.el('text', { x: m.l + n * cell / 2, y: 14, 'text-anchor': 'middle', text: 'alignment of →', fill: C.ink2, 'font-size': 12 }, s);
     V.el('text', { x: 10, y: 14, text: 'performance of ↓', fill: C.ink2, 'font-size': 12 }, s);
     let tl = 0, tn = 0, ml = 0, mn = 0;
@@ -415,20 +371,93 @@
     let lx = m.l; curves.forEach(([k, c, t]) => { V.el('line', { x1: lx, x2: lx + 22, y1: 16, y2: 16, stroke: c, 'stroke-width': 3, 'stroke-linecap': 'round' }, s); V.el('text', { x: lx + 28, y: 20, text: t, fill: c, class: 'lbl' }, s); lx += 50 + t.length * 8; });
     ms.forEach((mm, i) => {
       const yy = m.t + i * rowH;
-      if (i % 2 === 0) V.el('rect', { x: 0, y: yy, width: W, height: rowH, fill: '#faf9f6' }, s);
+      if (i % 2 === 0) V.el('rect', { x: 0, y: yy, width: W, height: rowH, fill: C.row }, s);
       V.el('text', { x: m.l - 12, y: yy + rowH / 2 + 4, 'text-anchor': 'end', text: M.NAME(mm), fill: M.PAPER6.includes(mm) ? C.ink : C.ink3, 'font-size': 12.5, 'font-style': M.PAPER6.includes(mm) ? null : 'italic' }, s);
       curves.forEach(([k, c, t], ci) => {
         const row = T.find(z => z.model === mm && z.curve === k), cy = yy + 10 + ci * 10;
         if (!row || row.onset == null || !isFinite(row.onset)) { V.el('text', { x: m.l + 4, y: cy + 4, text: 'alignment never rises above its value at step 0', fill: c, 'font-size': 11.5, 'font-weight': 600 }, s); return; }
         const g = V.el('g', {}, s);
         V.el('line', { x1: X(row.onset), x2: X(row.mid), y1: cy, y2: cy, stroke: c, 'stroke-width': 3, 'stroke-linecap': 'round' }, g);
-        V.el('circle', { cx: X(row.onset), cy, r: 4.2, fill: '#fff', stroke: c, 'stroke-width': 2 }, g);
+        V.el('circle', { cx: X(row.onset), cy, r: 4.2, fill: C.ring, stroke: c, 'stroke-width': 2 }, g);
         V.el('circle', { cx: X(row.mid), cy, r: 4.2, fill: c }, g);
         V.hover(g, `<b>${M.NAME(mm)}, ${t}</b><br>10% of its rise at step ${Math.round(row.onset)}<br>50% at step ${Math.round(row.mid)}`);
       });
     });
     const sepY = m.t + 6 * rowH;
     V.el('line', { x1: 0, x2: W, y1: sepY, y2: sepY, stroke: C.ink3, 'stroke-dasharray': '4 4' }, s);
+  }
+
+
+  // =================================================================== 6b. toy: why accuracy lags (made-up numbers)
+  const sig = z => 1 / (1 + Math.exp(-z));
+  const TOY_N = 60, TOY_C = Array.from({ length: TOY_N }, (_, i) => 0.33 + 0.5 * i / (TOY_N - 1));   // when each test sentence is "learned"
+  const pRight = (t, c) => 0.01 + 0.92 * sig(14 * (t - c));
+  const TOY_TOP = 0.45;                                    // the right word is the top guess once it gets this much probability
+  function toyCurves() {
+    const ts = Array.from({ length: 101 }, (_, i) => i / 100);
+    const acc = ts.map(t => TOY_C.filter(c => pRight(t, c) > TOY_TOP).length / TOY_N);
+    const lp = ts.map(t => TOY_C.reduce((s2, c) => s2 + Math.log(pRight(t, c)), 0) / TOY_N);
+    const lo = Math.min(...lp), hi = Math.max(...lp);
+    return { ts, acc, lp: lp.map(v => (v - lo) / (hi - lo)) };
+  }
+  let toyTimer = null;
+  function toy() {
+    const sl = $('toy-t'), btn = $('toy-play'), cur = toyCurves();
+    const stop = () => { if (toyTimer) { clearInterval(toyTimer); toyTimer = null; } btn.textContent = '▶ Play'; };
+    sl.addEventListener('input', () => { stop(); drawToy(+sl.value / 100, cur); });
+    btn.addEventListener('click', () => {
+      if (toyTimer) { stop(); return; }
+      if (+sl.value >= 100) sl.value = 0;
+      btn.textContent = '❚❚ Pause';
+      toyTimer = setInterval(() => { const v = Math.min(100, +sl.value + 1); sl.value = v; drawToy(v / 100, cur); if (v >= 100) stop(); }, 60);
+    });
+    drawToy(+sl.value / 100, cur);
+  }
+  function drawToy(t, cur) {
+    $('o-toy').textContent = Math.round(t * 100) + '%';
+    // one sentence: the right word "mat" against three rivals
+    const pm = pRight(t, 0.55), rest = 1 - pm;
+    const w = { floor: 0.35 + 0.9 * Math.exp(-((t - 0.45) ** 2) / 0.03), rug: 0.3 + 0.2 * t, the: 1.4 * (1 - t) + 0.05 };
+    const tot = w.floor + w.rug + w.the;
+    const words = [['mat', pm], ['floor', rest * w.floor / tot], ['rug', rest * w.rug / tot], ['the', rest * w.the / tot]];
+    const top = words.reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+    const W = 330, H = 200, s = V.svg($('toy-word'), W, H, 'Probabilities the model gives to each next word');
+    V.el('text', { x: 0, y: 18, text: 'The cat sat on the ___ .', class: 'title', 'font-size': 16 }, s);
+    V.el('text', { x: 0, y: 38, text: 'right answer: mat', 'font-size': 12 }, s);
+    const bx = 56, bw = W - bx - 50;
+    words.forEach(([wd, p], i) => {
+      const y = 54 + i * 26, isM = wd === 'mat';
+      V.el('text', { x: bx - 8, y: y + 13, text: wd, 'text-anchor': 'end', class: isM ? 'lbl' : null }, s);
+      V.el('rect', { x: bx, y, width: bw, height: 18, rx: 4, fill: C.soft }, s);
+      V.el('rect', { x: bx, y, width: Math.max(2, bw * p), height: 18, rx: 4, fill: isM ? C.ppl : C.neutral }, s);
+      V.el('text', { x: bx + Math.max(2, bw * p) + 6, y: y + 13, text: Math.round(p * 100) + '%', 'font-size': 11.5 }, s);
+      if (wd === top) V.el('text', { x: W, y: y + 13, text: 'top guess', 'text-anchor': 'end', 'font-size': 11 }, s);
+    });
+    const ok = top === 'mat';
+    V.el('text', { x: 0, y: 180, text: `Accuracy on this sentence: ${ok ? 1 : 0}`, class: 'lbl' }, s);
+    V.el('text', { x: 0, y: 197, text: `Probability of the right word: ${Math.round(pm * 100)}%`, 'font-size': 12 }, s);
+
+    // a test set of 60 such sentences
+    const W2 = 430, H2 = 230, m = { l: 44, r: 92, t: 14, b: 40 };
+    const s2 = V.svg($('toy-chart'), W2, H2, 'Accuracy and log-probability on a toy test set across training');
+    const x = V.linear(0, 1, m.l, W2 - m.r), y = V.linear(0, 1, H2 - m.b, m.t);
+    V.xAxis(s2, x, H2 - m.b, [0, 0.25, 0.5, 0.75, 1], v => Math.round(v * 100) + '%', { label: 'training progress' });
+    V.yAxis(s2, y, m.l, [0, 0.5, 1], v => v, { grid: W2 - m.r, label: 'rescaled score', labelOffset: 32, noDomain: true });
+    const k = Math.round(t * 100);
+    const path = (vals, col, upto, op) => V.el('path', { d: V.path(cur.ts.slice(0, upto + 1).map((tt, i) => [x(tt), y(vals[i])])), fill: 'none', stroke: col, 'stroke-width': 2.4, 'stroke-linejoin': 'round', opacity: op }, s2);
+    path(cur.lp, C.ppl, 100, 0.18); path(cur.acc, C.acc, 100, 0.18);
+    path(cur.lp, C.ppl, k, 1); path(cur.acc, C.acc, k, 1);
+    V.el('line', { x1: x(t), x2: x(t), y1: m.t, y2: H2 - m.b, stroke: C.ink3, 'stroke-dasharray': '3 3' }, s2);
+    V.el('circle', { cx: x(t), cy: y(cur.lp[k]), r: 5, fill: C.ppl, stroke: C.ring, 'stroke-width': 1.5 }, s2);
+    V.el('circle', { cx: x(t), cy: y(cur.acc[k]), r: 5, fill: C.acc, stroke: C.ring, 'stroke-width': 1.5 }, s2);
+    V.el('text', { x: W2 - m.r + 8, y: y(cur.lp[100]) - 2, text: 'log-probability', fill: C.ppl, class: 'lbl' }, s2);
+    V.el('text', { x: W2 - m.r + 8, y: y(cur.lp[100]) + 12, text: '(what perplexity', 'font-size': 11 }, s2);
+    V.el('text', { x: W2 - m.r + 8, y: y(cur.lp[100]) + 25, text: 'tracks)', 'font-size': 11 }, s2);
+    V.el('text', { x: W2 - m.r + 8, y: y(cur.acc[100]) + 40, text: 'accuracy', fill: C.acc, class: 'lbl' }, s2);
+    const first = cur.acc.findIndex(v => v > 0);
+    $('toy-msg').innerHTML = t * 100 < first
+      ? `At ${k}% of training, accuracy on the 60 test sentences is still <b>0</b>, but the log-probability of the right words has already risen ${Math.round(cur.lp[k] * 100)}% of its way. Next to accuracy, any smooth curve looks like it comes first.`
+      : `Accuracy left zero at ${first}% of training, when the first sentences crossed the top-guess line. Log-probability had been rising since the start.`;
   }
 
   // =================================================================== 7. untrained vs trained
@@ -460,14 +489,14 @@
     V.xAxis(s, x, H - m.b, [0.1, 0.3, 1, 3, 10, 30, 100], v => v < 1 ? v * 1000 + 'M' : v + 'B', { grid: m.t, label: 'model size (parameters, log scale)' });
     V.yAxis(s, y, m.l, [0.005, 0.01, 0.02, 0.05, 0.1, 0.2], v => v, { grid: W - m.r, label: 'brain alignment (CKA, log scale)', labelOffset: 50, noDomain: true });
     D.llms.forEach(l => {
-      const c = V.el('circle', { cx: x(l.params), cy: y(l.aln), r: 6, fill: C.neutral, 'fill-opacity': .75, stroke: '#fff', 'stroke-width': 1 }, s);
+      const c = V.el('circle', { cx: x(l.params), cy: y(l.aln), r: 6, fill: C.neutral, 'fill-opacity': .75, stroke: C.ring, 'stroke-width': 1 }, s);
       V.hover(c, `<b>${l.name.replace(/^[^_]+_/, '')}</b><br>${l.params}B parameters · trained<br>alignment ${l.aln.toFixed(4)}<br><span class="muted">Leaderboard score ${l.perf.toFixed(1)}</span>`);
     });
     const A = D.pythia_xs_steps.aln;
     M.PYTHIA.forEach(pm => {
       const p = D.pythia[pm].params, v = A[pm][k], lo = Math.min(...A[pm]), hi = Math.max(...A[pm]);
       V.el('line', { x1: x(p), x2: x(p), y1: y(lo), y2: y(hi), stroke: C.aln, 'stroke-opacity': .25, 'stroke-width': 6, 'stroke-linecap': 'round' }, s);
-      const c = V.el('circle', { cx: x(p), cy: y(v), r: 7, fill: k === 0 ? '#fff' : C.aln, stroke: C.aln, 'stroke-width': 2.4 }, s);
+      const c = V.el('circle', { cx: x(p), cy: y(v), r: 7, fill: k === 0 ? C.ring : C.aln, stroke: C.aln, 'stroke-width': 2.4 }, s);
       V.hover(c, `<b>${M.NAME(pm)}</b> at ${st === 0 ? 'step 0 (random weights)' : 'step ' + st.toLocaleString()}<br>alignment ${v.toFixed(4)}<br><span class="muted">beats ${D.llms.filter(l => l.aln < v).length} of 36 trained models</span>`);
     });
     const p12 = A['12b'][k];
@@ -475,7 +504,7 @@
     V.el('text', { x: x(0.07) - 2, y: y(A['70m'][k]) + 22, text: 'Pythia-70M', fill: C.aln, 'font-size': 11.5 }, s);
     // legend
     V.el('circle', { cx: m.l + 16, cy: m.t + 12, r: 6, fill: C.neutral }, s); V.el('text', { x: m.l + 28, y: m.t + 16, text: '36 trained language models' }, s);
-    V.el('circle', { cx: m.l + 16, cy: m.t + 32, r: 6, fill: k === 0 ? '#fff' : C.aln, stroke: C.aln, 'stroke-width': 2.4 }, s); V.el('text', { x: m.l + 28, y: m.t + 36, text: 'Pythia at the chosen step (band = its range over training)' }, s);
+    V.el('circle', { cx: m.l + 16, cy: m.t + 32, r: 6, fill: k === 0 ? C.ring : C.aln, stroke: C.aln, 'stroke-width': 2.4 }, s); V.el('text', { x: m.l + 28, y: m.t + 36, text: 'Pythia at the chosen step (band = its range over training)' }, s);
     const beat = D.llms.filter(l => l.aln < p12).length;
     $('u-msg').innerHTML = st === 0
       ? `At step 0 the weights are random. Even so, <b>Pythia-12B scores higher than ${beat} of the 36 trained models</b>. Press play to watch training.`
@@ -514,11 +543,11 @@
     const x = V.linear(0, nR - 1, m.l, W - m.r), y = V.linear(ymin, ymax, H - m.b, m.t);
     V.xAxis(s, x, H - m.b, [0, 45, 90, 135, 179], v => v + 1, { label: 'brain region, sorted by the average language model (1 = lowest)' });
     V.yAxis(s, y, m.l, y.ticks(5), v => rMode === 'norm' ? v.toFixed(1) : v.toFixed(2), { grid: W - m.r, label: rMode === 'norm' ? 'alignment ÷ model average' : 'alignment (CKA)', labelOffset: 48, noDomain: true });
-    V.el('path', { d: V.path([...lo.map((v2, i) => [x(i), y(v2)]), ...hi.map((v2, i) => [x(i), y(v2)]).reverse()]) + 'Z', fill: '#e9e6df', stroke: 'none' }, s);
+    V.el('path', { d: V.path([...lo.map((v2, i) => [x(i), y(v2)]), ...hi.map((v2, i) => [x(i), y(v2)]).reverse()]) + 'Z', fill: C.ci, stroke: 'none' }, s);
     V.el('path', { d: V.path(order.map((j, i) => [x(i), y(selV[j])])), fill: 'none', stroke: C.aln, 'stroke-width': 2, 'stroke-linejoin': 'round' }, s);
     V.el('text', { x: m.l + 10, y: m.t + 14, text: label, fill: C.aln, class: 'lbl' }, s);
     V.el('text', { x: m.l + 10, y: m.t + 32, text: 'gray band: all 36 trained language models', fill: C.ink3, 'font-size': 11.5 }, s);
-    const hov = V.el('circle', { r: 5, fill: C.aln, stroke: '#fff', 'stroke-width': 1.5, opacity: 0 }, s);
+    const hov = V.el('circle', { r: 5, fill: C.aln, stroke: C.ring, 'stroke-width': 1.5, opacity: 0 }, s);
     const hit = V.el('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent' }, s);
     hit.addEventListener('pointermove', e => {
       const pt = s.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const loc = pt.matrixTransform(s.getScreenCTM().inverse());
@@ -555,10 +584,10 @@
       const key = z.measure === 'cka_36', isCka = z.measure.startsWith('cka'), col = isCka ? C.aln : C.ink2;
       const v = mMode === 'r' ? z.r : z.partial, lo = mMode === 'r' ? z.lo : z.plo, hi = mMode === 'r' ? z.hi : z.phi;
       const g = V.el('g', {}, s);
-      V.el('rect', { x: 0, y: yy - rowH / 2, width: W, height: rowH, fill: key ? '#e3eefc' : 'transparent' }, g);
+      V.el('rect', { x: 0, y: yy - rowH / 2, width: W, height: rowH, fill: key ? C.alnSoft : 'transparent' }, g);
       V.el('text', { x: m.l - 12, y: yy + 4, 'text-anchor': 'end', text: pretty(z.measure) + (key ? '  ← paper' : ''), fill: key ? C.aln : C.ink2, 'font-weight': key ? 700 : 400, 'font-size': 12 }, g);
       if (lo != null && hi != null) V.el('line', { x1: x(lo), x2: x(hi), y1: yy, y2: yy, stroke: col, 'stroke-opacity': .45, 'stroke-width': 2 }, g);
-      V.el('circle', { cx: x(v), cy: yy, r: key ? 5.5 : 4.2, fill: col, stroke: '#fff', 'stroke-width': 1 }, g);
+      V.el('circle', { cx: x(v), cy: yy, r: key ? 5.5 : 4.2, fill: col, stroke: C.ring, 'stroke-width': 1 }, g);
       V.hover(g, `<b>${famOf(z.measure)}, ${pretty(z.measure)}</b><br>r = ${z.r.toFixed(2)} <span class="muted">[${z.lo.toFixed(2)}, ${z.hi.toFixed(2)}]</span><br>after removing size: ${z.partial.toFixed(2)}<br><span class="muted">r with model size: ${z.r_size.toFixed(2)}</span>`);
     });
   }
@@ -579,9 +608,22 @@
   safe('lab-chart', labInit);
   safe('stress', stress);
   safe('placebo', placebo);
+  safe('toy-word', toy);
   safe('timing', timing);
   safe('untrained', untrained);
   safe('regions', regions);
   safe('measures', measures);
   safe('nav', nav);
+})();
+
+/* Light / dark toggle. The choice is saved; with no saved choice the site follows the system setting. */
+(function () {
+  'use strict';
+  const root = document.documentElement, btn = document.getElementById('theme-toggle');
+  const label = () => { if (btn) btn.setAttribute('aria-label', root.getAttribute('data-theme') === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'); };
+  const set = (t, save) => { root.setAttribute('data-theme', t); if (save) { try { localStorage.setItem('theme', t); } catch (e) {} } label(); };
+  if (btn) btn.addEventListener('click', () => set(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true));
+  const mq = window.matchMedia && matchMedia('(prefers-color-scheme: dark)');
+  if (mq && mq.addEventListener) mq.addEventListener('change', e => { let saved = null; try { saved = localStorage.getItem('theme'); } catch (x) {} if (!saved) set(e.matches ? 'dark' : 'light', false); });
+  label();
 })();

@@ -100,6 +100,6 @@
     return sxy / Math.sqrt(sxx * syy);
   }
 
-  root.Stats = { granger, verdict, diff, interp, pearson, fsf, ibeta, lgamma };
+  root.Stats = { rss, granger, verdict, diff, interp, pearson, fsf, ibeta, lgamma };
   if (typeof module !== 'undefined') module.exports = root.Stats;
 })(typeof window !== 'undefined' ? window : globalThis);

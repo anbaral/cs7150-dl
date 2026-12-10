@@ -14,9 +14,26 @@ and loads nothing from outside this folder, so it also works offline on poster d
 | `assets/data.js` | Compact scores exported from the authors' released data (about 100 kB) |
 | `assets/stats.js` | Granger F-test, least squares, and F-distribution in plain JavaScript |
 | `assets/model.js` | Builds the alignment and performance series exactly as our Python notebooks do |
-| `assets/viz.js`, `assets/app.js`, `assets/style.css` | Charts and interactions (no libraries) |
+| `assets/viz.js`, `assets/app.js`, `assets/style.css` | Charts and interactions (no libraries), light and dark themes |
+| `assets/glossary.js` | Hover, tap or focus definitions for technical terms |
+| `assets/present.js` | Presentation mode for poster day (see below) |
 | `files/CS7150_Paper_Review.pdf` | The full written report |
-| `assets/fig_method.png` | Method diagram, taken from the report (Figure 1) |
+| `files/poster_day_handout.pdf` | The 3-page poster-day handout (terms and claims, the ideas drawn, our experiments) |
+| `assets/fig_method.png` | Method diagram, taken from the report (Figure 2 there) |
+| `assets/og.png`, `assets/favicon.svg`, `assets/*icon*.png` | Link-preview image and icons |
+
+## Presentation mode
+
+Press **P** (or the *Present* button, or open `index.html?present`) for larger text and a small control bar.
+
+| Key | Action |
+|---|---|
+| `1` to `4` | Load a lab preset (supports the claim, vision run, placebo, perplexity) and show the lab |
+| `←` `→` | Previous / next stop |
+| `A` | Start or pause an automatic tour (pauses when someone touches the page, resumes after 45 s idle) |
+| `Esc` | Leave presentation mode |
+
+`index.html?present=tour` opens straight into the automatic tour, which is handy for a laptop left running at the poster.
 
 ## Reproducing the data
 

@@ -44,7 +44,7 @@
     if (o.differenced) { ta = S.diff(a); tp = S.diff(p); }
     const lag = o.lag || 1;
     const fwd = S.granger(ta, tp, lag), rev = S.granger(tp, ta, lag);
-    return { steps, a, p, pAll, aAll, fwd, rev, verdict: S.verdict(fwd, rev), n: ta.length };
+    return { steps, a, p, pAll, aAll, fwd, rev, verdict: S.verdict(fwd, rev), n: ta.length, ta, tp, lag };
   }
 
   root.Model = { build, PYTHIA, PAPER6, MIXNET, NAME, isMix };

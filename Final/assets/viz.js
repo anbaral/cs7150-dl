@@ -6,7 +6,11 @@
   function el(tag, attrs, parent) {
     const e = document.createElementNS(NS, tag);
     if (attrs) for (const k in attrs) if (attrs[k] !== undefined && attrs[k] !== null) {
-      if (k === 'text') e.textContent = attrs[k]; else e.setAttribute(k, attrs[k]);
+      const v = attrs[k];
+      if (k === 'text') e.textContent = v;
+      else if ((k === 'fill' || k === 'stroke') && typeof v === 'string' && v.startsWith('var(')) {
+        if (tag !== 'text') e.style.setProperty(k, v);   // chart text colours come from the stylesheet
+      } else e.setAttribute(k, v);
     }
     if (parent) parent.appendChild(e);
     return e;
