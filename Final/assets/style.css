@@ -328,3 +328,18 @@ html.present section > p, html.present section > ol, html.present section > ul, 
 footer kbd { font: 600 12px/1 var(--mono); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
 .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 @media (max-width: 560px) { .nettable { font-size: 13px; } .nettable th, .nettable td { padding: 6px 6px; } }
+.exptable { font-size: 14px; min-width: 640px; }
+.exptable th, .exptable td { text-align: left; vertical-align: top; padding: 10px 12px; line-height: 1.45; }
+.exptable thead th { text-align: left; font-size: 12.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); border-bottom: 1px solid var(--line); }
+.exptable th[scope=row] { font-weight: 600; width: 28%; }
+.exptable td { color: var(--ink-2); }
+.exptable td:last-child { color: var(--ink); width: 40%; }
+.lead-fig { margin-top: 8px; margin-bottom: 40px; }
+@media (max-width: 640px) {
+  .exptable { min-width: 0; }
+  .exptable thead { display: none; }
+  .exptable tr, .exptable th, .exptable td { display: block; width: auto !important; }
+  .exptable tr { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .exptable th, .exptable td { border: 0; padding: 3px 4px; }
+  .exptable td::before { content: attr(data-label); display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); margin-top: 6px; }
+}

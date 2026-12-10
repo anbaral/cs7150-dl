@@ -19,6 +19,7 @@ and loads nothing from outside this folder, so it also works offline on poster d
 | `assets/present.js` | Presentation mode for poster day (see below) |
 | `files/CS7150_Paper_Review.pdf` | The full written report |
 | `files/poster_day_handout.pdf` | The 3-page poster-day handout (terms and claims, the ideas drawn, our experiments) |
+| `assets/fig_shen1a.jpg` | Figure 1a of Shen et al. (the framework), as reproduced in the report |
 | `assets/fig_method.png` | Method diagram, taken from the report (Figure 2 there) |
 | `assets/og.png`, `assets/favicon.svg`, `assets/*icon*.png` | Link-preview image and icons |
 

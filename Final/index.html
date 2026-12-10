@@ -89,6 +89,11 @@
 
 <main>
 
+<figure class="fig wide lead-fig">
+  <div class="img-frame"><img src="assets/fig_shen1a.jpg" width="2200" height="860" alt="The framework of Shen et al. The same photo of a giraffe, or its caption, goes to 594 vision models, to 36 language models, and to people in an fMRI scanner. Each model layer is compared with each brain region, giving brain-vision and brain-language alignment scores."></div>
+  <figcaption><strong>Figure 1.</strong> The framework of <a class="cite" href="#ref-shen">Shen et al. [2026]</a>. The same NSD image, or its COCO caption, is given to 594 vision models, 36 language models, and four people in an fMRI scanner, and each model layer is compared with each brain region. Reproduced from Shen et al. [2026], Figure 1a.</figcaption>
+</figure>
+
 <!-- ======================================================= 1 -->
 <section id="intro">
   <h2><span class="num">1</span>Introduction</h2>
@@ -147,7 +152,7 @@
 
   <figure class="fig wide">
     <div class="img-frame"><img src="assets/fig_method.png" alt="How one alignment score is computed. The same 2,770 NSD images go to one model layer and one brain region. Each becomes a 2,770 by 2,770 similarity matrix through an RBF kernel, CKA compares the two matrices, and the computation is repeated for every model, layer, region, subject and kernel size, feeding four analyses: performance, layer depth, training (the focus of this review) and kernel scale." width="1710" height="1020"></div>
-    <figcaption><strong>Figure 1.</strong> How Shen et al. [2026] compute one alignment score. One model layer and one brain region each turn the same 2,770 images into a data matrix (<i>d</i> = units in the layer, <i>v</i> = voxels in the region). The RBF kernel makes each a 2,770 × 2,770 image-similarity matrix, and CKA reduces the pair to one number. This review focuses on the training analysis.</figcaption>
+    <figcaption><strong>Figure 2.</strong> How Shen et al. [2026] compute one alignment score. One model layer and one brain region each turn the same 2,770 images into a data matrix (<i>d</i> = units in the layer, <i>v</i> = voxels in the region). The RBF kernel makes each a 2,770 × 2,770 image-similarity matrix, and CKA reduces the pair to one number. This review focuses on the training analysis.</figcaption>
   </figure>
 
   <div class="two-col">
@@ -238,6 +243,23 @@
   <h2><span class="num">4</span>Experiments</h2>
   <p>Everything below is computed live in your browser from the authors' released scores (8 Pythia models with 18 checkpoints each, 4 MixNet models with 8 to 10 checkpoints each, and 36 trained language models). The in-browser test gives exactly the same numbers as our Python notebooks. A run shows a <strong>lead</strong>, the paper's claim, when alignment→performance is significant (<i>p</i> &lt; 0.05) and performance→alignment is not.</p>
 
+  <h3 class="sub" id="glance">Our experiments at a glance</h3>
+  <figure class="fig wide">
+    <div class="table-scroll"><table class="rtable exptable">
+      <thead><tr><th>What we did</th><th>Why we did it</th><th>What we found</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Rerun the paper's training test</th><td data-label="Why we did it">Before questioning a result, we checked that the authors' released scores give the same numbers.</td><td data-label="What we found">They do. All 20 "significant or not" decisions match the paper, but only with the 11 early checkpoints, where accuracy is still exactly 0 for most models.</td></tr>
+        <tr><th scope="row">Change the test settings (more checkpoints, another benchmark, removing the shared upward trend, a longer lag)</th><td data-label="Why we did it">A real effect should not depend on small choices in how the test is run.</td><td data-label="What we found">For the language models (Pythia) the lead mostly holds. For the vision models (MixNet) it does not, and with a different similarity measure only 2 of 10 runs show it.</td></tr>
+        <tr><th scope="row">Pair one model's performance with a <em>different</em> model's alignment (a placebo)</th><td data-label="Why we did it">If a model's brain-likeness really drives its own learning, another model's brain-likeness should not work.</td><td data-label="What we found">It works just as well. 28 of 30 wrong pairs show a lead (93%, against 83% for the true pairs). The test picks up the timing all models share, not a link inside one model.</td></tr>
+        <tr><th scope="row">Score performance by perplexity instead of accuracy</th><td data-label="Why we did it">Accuracy stays at 0 until the right word becomes the top guess, so it always looks late. Perplexity improves a little at every step.</td><td data-label="What we found">The order flips. 0 of 6 models show alignment first, and performance predicts alignment in all 6. Which curve "comes first" depends on how performance is scored.</td></tr>
+        <tr><th scope="row">Measure networks before any training</th><td data-label="Why we did it">If brain-likeness comes from learning, a network with random weights should score low.</td><td data-label="What we found">It doesn't. The untrained Pythia-12B already beats 15 of 36 trained language models. Size and architecture explain much of the score.</td></tr>
+        <tr><th scope="row">Try the 26 other released similarity measures, and compare models within the same family</th><td data-label="Why we did it">The paper's <i>r</i> = 0.89 uses one measure. A general link should show up with other measures too.</td><td data-label="What we found">Only CKA, the measure most tied to model size, gives a strong link. Once each model family gets its own baseline, most of alignment's extra effect disappears.</td></tr>
+        <tr><th scope="row">Look at the scores brain region by region</th><td data-label="Why we did it">The paper says vision and language models match different regions, which needs models to differ from region to region.</td><td data-label="What we found">They don't. One shared pattern explains 99.9% of the differences, and it follows how reliable each region's brain data are. The score is basically one number per model.</td></tr>
+      </tbody>
+    </table></div>
+    <figcaption><strong>Table 2.</strong> Our experiments in plain words. Rows 1 to 3 are in Sections 4.1 and 4.2, and rows 4 to 7 are in Section 4.3, where each result can be explored live.</figcaption>
+  </figure>
+
   <h3 class="sub" id="lab">4.1 Examples: try the test yourself</h3>
   <p>The first three presets are the examples in our report. <strong>①</strong> In Pythia-410M, alignment starts to rise at step 256 while accuracy is exactly zero until step 512, and the test finds a lead. <strong>②</strong> In MixNet-M, both curves jump between epochs 8 and 32, and with only 10 checkpoints the test cannot order them. <strong>③</strong> Pairing Pythia-410M's accuracy with Pythia-2.8B's alignment, where nothing links the two, gives an even stronger lead. <strong>④</strong> previews Section 4.3.</p>
 
@@ -291,7 +313,7 @@
   <div class="two-col fig-row">
     <figure class="fig">
       <div id="repro"></div>
-      <figcaption><strong>Table 2.</strong> Reproduction of the paper's Table 6, lag-1 Granger <i>p</i>-values. Our values are computed live. Highlighted cells are significant (<i>p</i> &lt; 0.05). All 20 decisions agree with the paper.</figcaption>
+      <figcaption><strong>Table 3.</strong> Reproduction of the paper's Table 6, lag-1 Granger <i>p</i>-values. Our values are computed live. Highlighted cells are significant (<i>p</i> &lt; 0.05). All 20 decisions agree with the paper.</figcaption>
     </figure>
     <div>
       <p><strong>Reproduction.</strong> All 20 significance decisions agree, with Pythia <i>p</i>-values within a factor of 1.6 and MixNet within a factor of 4 (the authors' test script is not released). The Pythia values match only when the test uses the 11 checkpoints that have both an alignment and a published LAMBADA score (steps 0 to 1,000).</p>
@@ -302,11 +324,11 @@
   <div class="two-col fig-row">
     <figure class="fig">
       <div id="stress"></div>
-      <figcaption><strong>Figure 2.</strong> How often each change still gives a lead. Computed live. Hover a bar for run-by-run results.</figcaption>
+      <figcaption><strong>Figure 3.</strong> How often each change still gives a lead. Computed live. Hover a bar for run-by-run results.</figcaption>
     </figure>
     <figure class="fig">
       <div id="placebo"></div>
-      <figcaption><strong>Figure 3.</strong> The placebo grid. Each cell pairs one model's performance (row) with another model's alignment (column) in the paper's setting. Blue means a lead. Outlined cells are the true pairs. Click a cell to open it in the test above.</figcaption>
+      <figcaption><strong>Figure 4.</strong> The placebo grid. Each cell pairs one model's performance (row) with another model's alignment (column) in the paper's setting. Blue means a lead. Outlined cells are the true pairs. Click a cell to open it in the test above.</figcaption>
     </figure>
   </div>
   <p><strong>Stress tests and placebos.</strong> For Pythia, the lead holds with all 18 checkpoints (6 of 6), with PIQA (5 of 6), after differencing (5 of 6), and at lag 2 (4 of 6). MixNet does not survive these changes, and with mutual <i>k</i>-NN only 2 of 10 runs show a lead. The decisive test is the placebo. The 30 mismatched pairs show a lead <strong>as often as the true pairs</strong> (93% against 83%), and a model's own alignment ranks only 3.3 to 3.5 of 6 as a predictor of its accuracy, as expected by chance. The test detects a timing shared by the whole suite, not a link between a model's alignment and its own performance.</p>
@@ -327,7 +349,7 @@
   </div>
   <figure class="fig wide">
     <div id="timing"></div>
-    <figcaption><strong>Figure 4.</strong> For each Pythia model, the training steps over which a curve covers 10% (open) to 50% (filled) of its rise from step 0 to its maximum. Perplexity and accuracy come from the same LAMBADA evaluation. Models below the dotted line (in gray italics) are not in the paper's Table 6.</figcaption>
+    <figcaption><strong>Figure 5.</strong> For each Pythia model, the training steps over which a curve covers 10% (open) to 50% (filled) of its rise from step 0 to its maximum. Perplexity and accuracy come from the same LAMBADA evaluation. Models below the dotted line (in gray italics) are not in the paper's Table 6.</figcaption>
   </figure>
   <p>The LAMBADA files also report perplexity, which changes from the first step of training. With log-perplexity in the paper's own test window, the result reverses. Performance predicts alignment in all six models (<i>p</i> = 2 × 10<sup>−5</sup> to 0.011), and none shows a lead (try preset ④ above). Perplexity starts to improve (steps 150 to 215) before alignment does (steps 195 to 330) in every model, and both reach their midpoints at similar steps. Only accuracy lags far behind. The reversed test is no more specific than the original, since perplexity also predicts all 30 mismatched models' alignment. So the direction of the asymmetry is set by how performance is scored <a class="cite" href="#ref-schaeffer">[Schaeffer et al., 2023]</a>. This test covers only the language models. The released MixNet results report only top-1 and top-5 accuracy, not the validation loss that would be the vision counterpart of perplexity, so a similar test for vision is not possible. The two largest models, left out of the paper's table, do not follow the pattern at all. Their alignment falls early in training, and Pythia-12B never rises above its value at step 0.</p>
 
@@ -340,7 +362,7 @@
     <div id="untrained"></div>
     <p class="hint" id="u-msg"></p>
   </div>
-  <p class="after-panel"><strong>Figure 5.</strong> Alignment against model size. Gray dots are the 36 trained language models. Blue dots are the Pythia models at the chosen training step, where step 0 is a network with random weights.</p>
+  <p class="after-panel"><strong>Figure 6.</strong> Alignment against model size. Gray dots are the 36 trained language models. Blue dots are the Pythia models at the chosen training step, where step 0 is a network with random weights.</p>
   <p>Untrained alignment grows tenfold with size, from 0.006 for 70M to 0.060 for 12B. Training roughly doubles it up to 2.8B and adds little or nothing for the two largest models. The <strong>untrained Pythia-12B outscores 15 of the 36 trained language models</strong>, including Llama-3.2-3B and Phi-3-mini. The paper's noise-ceiling rule reproduces for trained models (3%, 48%, and 87% of regions for the bottom, middle, and top thirds, against the paper's 6%, 47%, and 88%), but it also gives 18% for the untrained Pythia-12B. Much of the score reflects size and architecture rather than learning.</p>
 
   <h4 class="finding">The cross-model correlation is specific to CKA and to model families</h4>
@@ -353,7 +375,7 @@
         </div></div>
     </div>
     <div id="measures"></div>
-    <figcaption><strong>Figure 6.</strong> Correlation between alignment and Leaderboard score across 36 language models, for each of the 27 similarity measures released (one subject). The paper's measure is highlighted. Lines are 95% bootstrap intervals.</figcaption>
+    <figcaption><strong>Figure 7.</strong> Correlation between alignment and Leaderboard score across 36 language models, for each of the 27 similarity measures released (one subject). The paper's measure is highlighted. Lines are 95% bootstrap intervals.</figcaption>
   </figure>
   <p>The released scores reproduce the paper's <i>r</i> = 0.885 and partial <i>r</i> = 0.54 exactly. But only RBF-CKA, the family most correlated with size, correlates strongly with performance (<i>r</i> = 0.50 to 0.91 across kernel sizes, against −0.09 to 0.42 for the three nearest-neighbor families). Alignment does predict performance beyond size (leave-one-out <i>R</i>² rises from 0.69 to 0.77, permutation <i>p</i> = 0.001). But once each model family (Qwen1.5, Qwen2.5, Gemma-2, and so on) gets its own baseline, its effect falls from 7.1 to 1.6 Leaderboard points per standard deviation (95% CI −1.0 to 4.1). The partial correlation mostly separates families, although 36 models give this test little power.</p>
 
@@ -370,7 +392,7 @@
     <div id="regions"></div>
     <p class="hint" id="r-msg"></p>
   </div>
-  <p class="after-panel"><strong>Figure 7.</strong> Alignment in each of the 180 brain regions, sorted by the average language model. The gray band covers all 36 trained models.</p>
+  <p class="after-panel"><strong>Figure 8.</strong> Alignment in each of the 180 brain regions, sorted by the average language model. The gray band covers all 36 trained models.</p>
   <p>Reading alignment region by region, as the paper does, requires models to differ in <em>which</em> regions they match. They do not. The first principal component of the model-by-region matrix explains at least <strong>99.9%</strong> of the variance across the language models (in every subject), their layers, the Pythia checkpoints, and the MixNet checkpoints. An untrained Pythia, the weakest and strongest LLMs, and a vision network share one regional profile. Every region correlates with Leaderboard score at 0.883 to 0.887, and none does once the first component is removed. The shared profile follows each region's inter-subject reliability (Spearman 0.87). So it reflects the brain data, and the score measures how much stimulus structure a network has overall, not where in cortex it matches.</p>
 </section>
 

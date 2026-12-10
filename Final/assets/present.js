@@ -5,7 +5,7 @@
   'use strict';
   const root = document.documentElement;
   const $ = s => document.querySelector(s);
-  const STOPS = ['#top', '#intro', '#method .fig', '#cka', '.panel.lab', '#repro', '#stress', '#placebo', '#toy-panel', '#timing', '#untrained', '#measures', '#regions', '#discussion'];
+  const STOPS = ['#top', '.lead-fig', '#intro', '#method .fig', '#cka', '#glance', '.panel.lab', '#repro', '#stress', '#placebo', '#toy-panel', '#timing', '#untrained', '#measures', '#regions', '#discussion'];
   const PRESETS = ['paper', 'vision', 'placebo', 'ppl'];
   const TOUR = [
     { go: '#top', ms: 9000, say: 'The question and our answer' },
